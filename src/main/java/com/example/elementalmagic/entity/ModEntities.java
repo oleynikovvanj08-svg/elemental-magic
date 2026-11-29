@@ -74,6 +74,14 @@ public final class ModEntities {
         return ADJ.getOrDefault(e.id, e.id) + " " + mat;
     }
 
+    /** Возвращает DeferredHolder типа сущности по элементу и виду (голем/маг/дух). */
+    public static DeferredHolder<EntityType<?>, EntityType<ElementalMob>> type(Element e, ElementalMob.Kind k) {
+        for (MobEntry m : ALL) {
+            if (m.element() == e && m.kind() == k) return m.type();
+        }
+        throw new IllegalStateException("No entity registered for " + e.id + "_" + k.id);
+    }
+
     static {
         for (Element e : Element.values()) {
             for (ElementalMob.Kind k : ElementalMob.Kind.values()) {
