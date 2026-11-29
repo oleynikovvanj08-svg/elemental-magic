@@ -1,5 +1,7 @@
 package com.example.elementalmagic;
 
+import com.example.elementalmagic.block.ManaConcentratorBlock;
+import com.example.elementalmagic.block.ManaConcentratorBlockEntity;
 import com.example.elementalmagic.entity.ModEntities;
 import com.example.elementalmagic.magic.Element;
 import com.example.elementalmagic.magic.ElementalSwordItem;
@@ -24,6 +26,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.material.MapColor;
@@ -62,6 +65,8 @@ public final class ModRegistry {
             DeferredRegister.create(Registries.FEATURE, MagicMod.MODID);
     private static final DeferredRegister<LootItemFunctionType<?>> LOOT_FUNCTIONS =
             DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, MagicMod.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MagicMod.MODID);
 
     public static final List<ArmorItem.Type> ARMOR_TYPES = List.of(
             ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS);
@@ -94,13 +99,6 @@ public final class ModRegistry {
     public static final DeferredItem<Item> MANA_ITEM =
             ITEMS.registerSimpleItem("mana", new Item.Properties().rarity(Rarity.UNCOMMON));
 
-    // --- НОВЫЕ ПРЕДМЕТЫ ---
-    public static final DeferredItem<Item> FIRE_MANA_PIECE = ITEMS.registerSimpleItem("fire_mana_piece",
-            new Item.Properties().rarity(Rarity.RARE));
-
-    public static final DeferredItem<Item> FIRE_ESSENCE = ITEMS.registerSimpleItem("fire_essence",
-            new Item.Properties().rarity(Rarity.EPIC));
-
     public static final DeferredHolder<MobEffect, MobEffect> MANA_RESTORE =
             EFFECTS.register("mana_restore", ManaRestoreEffect::new);
 
@@ -119,6 +117,25 @@ public final class ModRegistry {
     public static final DeferredItem<BlockItem> MAGIC_TABLE_ITEM =
             ITEMS.registerSimpleBlockItem("magic_table", MAGIC_TABLE);
 
+    // ===== НОВЫЙ БЛОК: КОНЦЕНТРАТОР МАНЫ =====
+    public static final DeferredBlock<ManaConcentratorBlock> MANA_CONCENTRATOR = BLOCKS.register("mana_concentrator",
+            () -> new ManaConcentratorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .strength(3.0f, 1200f)
+                    .sound(SoundType.STONE)
+                    .lightLevel(state -> 7)
+                    .noOcclusion()));
+
+    public static final DeferredItem<BlockItem> MANA_CONCENTRATOR_ITEM =
+            ITEMS.registerSimpleBlockItem("mana_concentrator", MANA_CONCENTRATOR);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ManaConcentratorBlockEntity>> MANA_CONCENTRATOR_BE =
+            BLOCK_ENTITIES.register("mana_concentrator_be", () -> BlockEntityType.Builder.of(
+                    ManaConcentratorBlockEntity::new, MANA_CONCENTRATOR.get()).build(null));
+
+    // ===== КОНЦЕНТРИРОВАННАЯ МАНА (ПО СТИХИЯМ) =====
+    public static final Map<Element, DeferredItem<Item>> CONCENTRATED_MANAS = new EnumMap<>(Element.class);
+
     public static final Supplier<LootItemFunctionType<?>> RANDOM_SCROLL =
             LOOT_FUNCTIONS.register("random_scroll",
                     () -> new LootItemFunctionType<>(RandomScrollFunction.CODEC));
@@ -132,7 +149,6 @@ public final class ModRegistry {
     public static final Map<Element, DeferredItem<AccessoryItem>> RINGS = new EnumMap<>(Element.class);
     public static final Map<Element, List<DeferredItem<ScrollItem>>> SCROLLS = new EnumMap<>(Element.class);
 
-    /** Меч поглощения. */
     public static final DeferredItem<AbsorptionSwordItem> ABSORPTION_SWORD =
             ITEMS.register("absorption_sword",
                     () -> new AbsorptionSwordItem(AbsorptionSwordItem.properties()));
@@ -181,6 +197,12 @@ public final class ModRegistry {
             }
             SCROLLS.put(e, scrolls);
         }
+
+        // Создаём концентрированную ману для каждой стихии
+        for (Element e : Element.values()) {
+            CONCENTRATED_MANAS.put(e, ITEMS.register(e.id + "_concentrated_mana",
+                    () -> new Item(new Item.Properties().rarity(Rarity.EPIC))));
+        }
     }
 
     private static Map<ArmorItem.Type, Integer> defense(Element e) {
@@ -213,11 +235,10 @@ public final class ModRegistry {
             .displayItems((params, out) -> {
                 out.accept(MAGIC_TABLE_ITEM.get());
                 out.accept(MANA_ITEM.get());
-                out.accept(FIRE_MANA_PIECE.get());
-                out.accept(FIRE_ESSENCE.get());
+                out.accept(MANA_CONCENTRATOR_ITEM.get());
                 out.accept(ABSORPTION_SWORD.get());
-                out.accept(ModEntities.FIRE_WIZARD_EGG.get());
                 for (Element e : Element.values()) {
+                    out.accept(CONCENTRATED_MANAS.get(e).get()); // Концентрированная мана
                     out.accept(fullBook(e));
                     out.accept(STAVES.get(e).get());
                     if (SWORDS.containsKey(e)) out.accept(SWORDS.get(e).get());
@@ -238,6 +259,7 @@ public final class ModRegistry {
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
+        BLOCK_ENTITIES.register(bus);
         ARMOR_MATERIALS.register(bus);
         COMPONENTS.register(bus);
         ATTACHMENTS.register(bus);
@@ -246,6 +268,7 @@ public final class ModRegistry {
         TABS.register(bus);
         FEATURES.register(bus);
         LOOT_FUNCTIONS.register(bus);
+        ModEntities.register(bus);
     }
 
     private ModRegistry() {}
