@@ -82,6 +82,14 @@ public final class ModEntities {
         throw new IllegalStateException("No entity registered for " + e.id + "_" + k.id);
     }
 
+    // ===== РЕГИСТРАЦИЯ ОГНЕННОГО МАГА (FireWizardEntity) =====
+    public static final DeferredHolder<EntityType<?>, EntityType<FireWizardEntity>> FIRE_WIZARD =
+            ENTITIES.register("fire_wizard", () -> EntityType.Builder.<FireWizardEntity>of(
+                    FireWizardEntity::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.95f)
+                    .clientTrackingRange(8)
+                    .build("fire_wizard"));
+
     static {
         for (Element e : Element.values()) {
             for (ElementalMob.Kind k : ElementalMob.Kind.values()) {
@@ -126,6 +134,8 @@ public final class ModEntities {
         for (MobEntry m : ALL) {
             event.put(m.type().get(), ElementalMob.createAttributes(m.element(), m.kind()).build());
         }
+        // Атрибуты огненного мага
+        event.put(FIRE_WIZARD.get(), ElementalMob.createAttributes(Element.FIRE, ElementalMob.Kind.MAGE).build());
     }
 
     @SubscribeEvent
@@ -135,6 +145,9 @@ public final class ModEntities {
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,
                     RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
+        event.register(FIRE_WIZARD.get(), SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     public static void register(IEventBus bus) {
