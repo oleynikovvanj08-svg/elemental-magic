@@ -62,7 +62,7 @@ public final class ModRegistry {
     private static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, MagicMod.MODID);
     private static final DeferredRegister<LootItemFunctionType<?>> LOOT_FUNCTIONS =
-            DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, MagicMod.MODID); // ИСПРАВЛЕНО
+            DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, MagicMod.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MagicMod.MODID);
 
@@ -97,7 +97,6 @@ public final class ModRegistry {
     public static final DeferredItem<Item> MANA_ITEM =
             ITEMS.registerSimpleItem("mana", new Item.Properties().rarity(Rarity.UNCOMMON));
 
-    // ===== НОВЫЕ ПРЕДМЕТЫ =====
     public static final DeferredItem<Item> FIRE_MANA_PIECE = ITEMS.registerSimpleItem("fire_mana_piece",
             new Item.Properties().rarity(Rarity.RARE));
 
@@ -122,7 +121,6 @@ public final class ModRegistry {
     public static final DeferredItem<BlockItem> MAGIC_TABLE_ITEM =
             ITEMS.registerSimpleBlockItem("magic_table", MAGIC_TABLE);
 
-    // ===== БЛОК КОНЦЕНТРАТОРА =====
     public static final DeferredBlock<ManaConcentratorBlock> MANA_CONCENTRATOR = BLOCKS.register("mana_concentrator",
             () -> new ManaConcentratorBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
@@ -138,7 +136,6 @@ public final class ModRegistry {
             BLOCK_ENTITIES.register("mana_concentrator_be", () -> BlockEntityType.Builder.of(
                     ManaConcentratorBlockEntity::new, MANA_CONCENTRATOR.get()).build(null));
 
-    // ===== КОНЦЕНТРИРОВАННАЯ МАНА =====
     public static final Map<Element, DeferredItem<Item>> CONCENTRATED_MANAS = new EnumMap<>(Element.class);
 
     public static final Supplier<LootItemFunctionType<?>> RANDOM_SCROLL =
