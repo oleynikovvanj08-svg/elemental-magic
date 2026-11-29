@@ -42,7 +42,7 @@ public class ManaConcentratorBlock extends Block implements EntityBlock {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof ManaConcentratorBlockEntity concentrator)) return InteractionResult.PASS;
 
-        // 1. Если есть готовый результат — выдаём
+        // 1. Выдать результат
         if (concentrator.hasResult()) {
             ItemStack result = concentrator.extractResult();
             if (!result.isEmpty()) {
@@ -53,7 +53,7 @@ public class ManaConcentratorBlock extends Block implements EntityBlock {
             }
         }
 
-        // 2. Если в руке есть предмет — пытаемся положить
+        // 2. Попытаться положить предмет из руки
         ItemStack held = player.getItemInHand(hand);
         if (!held.isEmpty()) {
             if (concentrator.tryInsert(held)) {
