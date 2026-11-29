@@ -2,6 +2,7 @@ package com.example.elementalmagic;
 
 import com.example.elementalmagic.block.ManaConcentratorBlock;
 import com.example.elementalmagic.block.ManaConcentratorBlockEntity;
+import com.example.elementalmagic.entity.FireWizardEntity;
 import com.example.elementalmagic.entity.ModEntities;
 import com.example.elementalmagic.magic.Element;
 import com.example.elementalmagic.magic.ElementalSwordItem;
@@ -16,6 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.BlockItem;
@@ -64,9 +67,11 @@ public final class ModRegistry {
     private static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, MagicMod.MODID);
     private static final DeferredRegister<LootItemFunctionType<?>> LOOT_FUNCTIONS =
-            DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, MagicMod.MODID);
+            DeferredRegister.create(Registries.LOOT_ITEM_FUNCTION_TYPE, MagicMod.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MagicMod.MODID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, MagicMod.MODID);
 
     public static final List<ArmorItem.Type> ARMOR_TYPES = List.of(
             ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS);
@@ -98,6 +103,13 @@ public final class ModRegistry {
 
     public static final DeferredItem<Item> MANA_ITEM =
             ITEMS.registerSimpleItem("mana", new Item.Properties().rarity(Rarity.UNCOMMON));
+
+    // --- ДОБАВЛЕННЫЕ ПРЕДМЕТЫ ---
+    public static final DeferredItem<Item> FIRE_MANA_PIECE = ITEMS.registerSimpleItem("fire_mana_piece",
+            new Item.Properties().rarity(Rarity.RARE));
+
+    public static final DeferredItem<Item> FIRE_ESSENCE = ITEMS.registerSimpleItem("fire_essence",
+            new Item.Properties().rarity(Rarity.EPIC));
 
     public static final DeferredHolder<MobEffect, MobEffect> MANA_RESTORE =
             EFFECTS.register("mana_restore", ManaRestoreEffect::new);
@@ -152,6 +164,14 @@ public final class ModRegistry {
     public static final DeferredItem<AbsorptionSwordItem> ABSORPTION_SWORD =
             ITEMS.register("absorption_sword",
                     () -> new AbsorptionSwordItem(AbsorptionSwordItem.properties()));
+
+    // Регистрация огненного мага
+    public static final DeferredHolder<EntityType<?>, EntityType<FireWizardEntity>> FIRE_WIZARD =
+            ENTITIES.register("fire_wizard", () -> EntityType.Builder.<FireWizardEntity>of(
+                    FireWizardEntity::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.95f)
+                    .clientTrackingRange(8)
+                    .build("fire_wizard"));
 
     static {
         for (Element e : Element.values()) {
@@ -235,10 +255,12 @@ public final class ModRegistry {
             .displayItems((params, out) -> {
                 out.accept(MAGIC_TABLE_ITEM.get());
                 out.accept(MANA_ITEM.get());
+                out.accept(FIRE_MANA_PIECE.get());
+                out.accept(FIRE_ESSENCE.get());
                 out.accept(MANA_CONCENTRATOR_ITEM.get());
                 out.accept(ABSORPTION_SWORD.get());
                 for (Element e : Element.values()) {
-                    out.accept(CONCENTRATED_MANAS.get(e).get()); // Концентрированная мана
+                    out.accept(CONCENTRATED_MANAS.get(e).get());
                     out.accept(fullBook(e));
                     out.accept(STAVES.get(e).get());
                     if (SWORDS.containsKey(e)) out.accept(SWORDS.get(e).get());
@@ -260,6 +282,7 @@ public final class ModRegistry {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
+        ENTITIES.register(bus);
         ARMOR_MATERIALS.register(bus);
         COMPONENTS.register(bus);
         ATTACHMENTS.register(bus);
