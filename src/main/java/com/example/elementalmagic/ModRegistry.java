@@ -1,8 +1,5 @@
 package com.example.elementalmagic;
 
-import com.example.elementalmagic.block.ManaConcentratorBlock;
-import com.example.elementalmagic.block.ManaConcentratorBlockEntity;
-import com.example.elementalmagic.entity.FireWizardEntity;
 import com.example.elementalmagic.entity.ModEntities;
 import com.example.elementalmagic.magic.Element;
 import com.example.elementalmagic.magic.ElementalSwordItem;
@@ -17,8 +14,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.BlockItem;
@@ -67,11 +62,9 @@ public final class ModRegistry {
     private static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, MagicMod.MODID);
     private static final DeferredRegister<LootItemFunctionType<?>> LOOT_FUNCTIONS =
-            DeferredRegister.create(Registries.LOOT_ITEM_FUNCTION_TYPE, MagicMod.MODID);
+            DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, MagicMod.MODID); // ИСПРАВЛЕНО
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MagicMod.MODID);
-    private static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(Registries.ENTITY_TYPE, MagicMod.MODID);
 
     public static final List<ArmorItem.Type> ARMOR_TYPES = List.of(
             ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS);
@@ -104,7 +97,7 @@ public final class ModRegistry {
     public static final DeferredItem<Item> MANA_ITEM =
             ITEMS.registerSimpleItem("mana", new Item.Properties().rarity(Rarity.UNCOMMON));
 
-    // --- ДОБАВЛЕННЫЕ ПРЕДМЕТЫ ---
+    // ===== НОВЫЕ ПРЕДМЕТЫ =====
     public static final DeferredItem<Item> FIRE_MANA_PIECE = ITEMS.registerSimpleItem("fire_mana_piece",
             new Item.Properties().rarity(Rarity.RARE));
 
@@ -129,7 +122,7 @@ public final class ModRegistry {
     public static final DeferredItem<BlockItem> MAGIC_TABLE_ITEM =
             ITEMS.registerSimpleBlockItem("magic_table", MAGIC_TABLE);
 
-    // ===== НОВЫЙ БЛОК: КОНЦЕНТРАТОР МАНЫ =====
+    // ===== БЛОК КОНЦЕНТРАТОРА =====
     public static final DeferredBlock<ManaConcentratorBlock> MANA_CONCENTRATOR = BLOCKS.register("mana_concentrator",
             () -> new ManaConcentratorBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
@@ -145,7 +138,7 @@ public final class ModRegistry {
             BLOCK_ENTITIES.register("mana_concentrator_be", () -> BlockEntityType.Builder.of(
                     ManaConcentratorBlockEntity::new, MANA_CONCENTRATOR.get()).build(null));
 
-    // ===== КОНЦЕНТРИРОВАННАЯ МАНА (ПО СТИХИЯМ) =====
+    // ===== КОНЦЕНТРИРОВАННАЯ МАНА =====
     public static final Map<Element, DeferredItem<Item>> CONCENTRATED_MANAS = new EnumMap<>(Element.class);
 
     public static final Supplier<LootItemFunctionType<?>> RANDOM_SCROLL =
@@ -164,14 +157,6 @@ public final class ModRegistry {
     public static final DeferredItem<AbsorptionSwordItem> ABSORPTION_SWORD =
             ITEMS.register("absorption_sword",
                     () -> new AbsorptionSwordItem(AbsorptionSwordItem.properties()));
-
-    // Регистрация огненного мага
-    public static final DeferredHolder<EntityType<?>, EntityType<FireWizardEntity>> FIRE_WIZARD =
-            ENTITIES.register("fire_wizard", () -> EntityType.Builder.<FireWizardEntity>of(
-                    FireWizardEntity::new, MobCategory.MONSTER)
-                    .sized(0.6f, 1.95f)
-                    .clientTrackingRange(8)
-                    .build("fire_wizard"));
 
     static {
         for (Element e : Element.values()) {
@@ -218,7 +203,6 @@ public final class ModRegistry {
             SCROLLS.put(e, scrolls);
         }
 
-        // Создаём концентрированную ману для каждой стихии
         for (Element e : Element.values()) {
             CONCENTRATED_MANAS.put(e, ITEMS.register(e.id + "_concentrated_mana",
                     () -> new Item(new Item.Properties().rarity(Rarity.EPIC))));
@@ -282,7 +266,6 @@ public final class ModRegistry {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
-        ENTITIES.register(bus);
         ARMOR_MATERIALS.register(bus);
         COMPONENTS.register(bus);
         ATTACHMENTS.register(bus);
