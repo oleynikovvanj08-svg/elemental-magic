@@ -16,8 +16,8 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
     private final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot == 0) return true; // Входной слот
-            return false; // Выходной слот
+            if (slot == 0) return true;
+            return false;
         }
 
         @Override
@@ -26,7 +26,7 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         }
     };
     private int progress = 0;
-    private static final int MAX_PROGRESS = 200; // 10 секунд
+    private static final int MAX_PROGRESS = 2400; // 2 минуты (20 тиков * 120 секунд)
 
     public ManaConcentratorBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.MANA_CONCENTRATOR_BE.get(), pos, state);
@@ -62,9 +62,32 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         }
     }
 
+    /** Попытаться положить предмет в слот 0. Возвращает true, если удалось. */
+    public boolean tryInsert(ItemStack stack) {
+        if (inventory.getStackInSlot(0).isEmpty()) {
+            inventory.setStackInSlot(0, stack.copyWithCount(1));
+            return true;
+        }
+        return false;
+    }
+
+    /** Забрать результат из слота 1. Возвращает ItemStack (или EMPTY). */
+    public ItemStack extractResult() {
+        ItemStack result = inventory.getStackInSlot(1);
+        if (!result.isEmpty()) {
+            inventory.setStackInSlot(1, ItemStack.EMPTY);
+            return result;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public boolean hasResult() {
+        return !inventory.getStackInSlot(1).isEmpty();
+    }
+
     private static Element getElementFromItem(ItemStack stack) {
         if (stack.is(ModRegistry.MANA_ITEM.get())) {
-            return Element.LIGHT; // Нейтральная мана
+            return Element.LIGHT;
         }
         for (Element e : Element.values()) {
             for (ElementalMob.Kind k : ElementalMob.Kind.values()) {
