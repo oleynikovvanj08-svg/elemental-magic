@@ -6,11 +6,14 @@ import com.example.elementalmagic.magic.Element;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.jetbrains.annotations.Nullable;
 
 public class ManaConcentratorBlockEntity extends BlockEntity {
     private final ItemStackHandler inventory = new ItemStackHandler(2) {
@@ -26,7 +29,7 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         }
     };
     private int progress = 0;
-    private static final int MAX_PROGRESS = 2400; // 2 минуты (20 тиков * 120 секунд)
+    private static final int MAX_PROGRESS = 2400; // 2 минуты
 
     public ManaConcentratorBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.MANA_CONCENTRATOR_BE.get(), pos, state);
@@ -46,6 +49,11 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
             }
 
             be.progress++;
+            // Отправляем обновление клиенту раз в секунду (20 тиков)
+            if (be.progress % 20 == 0) {
+                level.sendBlockUpdated(pos, state, state, 3);
+            }
+
             if (be.progress >= MAX_PROGRESS) {
                 be.inventory.extractItem(0, 1, false);
                 ItemStack result = new ItemStack(ModRegistry.CONCENTRATED_MANAS.get(element).get());
@@ -58,11 +66,11 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
             if (be.progress > 0) {
                 be.progress = 0;
                 be.setChanged();
+                level.sendBlockUpdated(pos, state, state, 3);
             }
         }
     }
 
-    /** Попытаться положить предмет в слот 0. Возвращает true, если удалось. */
     public boolean tryInsert(ItemStack stack) {
         if (inventory.getStackInSlot(0).isEmpty()) {
             inventory.setStackInSlot(0, stack.copyWithCount(1));
@@ -71,7 +79,6 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         return false;
     }
 
-    /** Забрать результат из слота 1. Возвращает ItemStack (или EMPTY). */
     public ItemStack extractResult() {
         ItemStack result = inventory.getStackInSlot(1);
         if (!result.isEmpty()) {
@@ -104,6 +111,14 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         return inventory;
     }
 
+    public int getProgress() {
+        return progress;
+    }
+
+    public static int getMaxProgress() {
+        return MAX_PROGRESS;
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -116,5 +131,26 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         progress = tag.getInt("progress");
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putInt("progress", progress);
+        return tag;
+    }
+
+    @Nullable
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
+        CompoundTag tag = pkt.getTag();
+        if (tag != null) {
+            progress = tag.getInt("progress");
+        }
     }
 }
