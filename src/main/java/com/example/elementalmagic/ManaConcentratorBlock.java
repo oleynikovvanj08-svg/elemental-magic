@@ -3,6 +3,7 @@ package com.example.elementalmagic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -35,14 +36,14 @@ public class ManaConcentratorBlock extends Block implements EntityBlock {
         return SHAPE;
     }
 
+    // ПКМ пустой рукой: выдаём результат, если он есть
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
 
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof ManaConcentratorBlockEntity concentrator)) return InteractionResult.PASS;
 
-        // 1. Выдать результат
         if (concentrator.hasResult()) {
             ItemStack result = concentrator.extractResult();
             if (!result.isEmpty()) {
@@ -52,17 +53,22 @@ public class ManaConcentratorBlock extends Block implements EntityBlock {
                 return InteractionResult.CONSUME;
             }
         }
-
-        // 2. Попытаться положить предмет из руки
-        ItemStack held = player.getItemInHand(hand);
-        if (!held.isEmpty()) {
-            if (concentrator.tryInsert(held)) {
-                held.shrink(1);
-                return InteractionResult.CONSUME;
-            }
-        }
-
         return InteractionResult.PASS;
+    }
+
+    // ПКМ с предметом в руке: пытаемся положить предмет внутрь
+    @Override
+    public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
+
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof ManaConcentratorBlockEntity concentrator)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+
+        if (concentrator.tryInsert(stack)) {
+            stack.shrink(1);
+            return ItemInteractionResult.CONSUME;
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Nullable
