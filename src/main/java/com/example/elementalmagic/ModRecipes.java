@@ -3,9 +3,6 @@ package com.example.elementalmagic;
 import com.example.elementalmagic.entity.ElementalMob;
 import com.example.elementalmagic.entity.ModEntities;
 import com.example.elementalmagic.magic.Element;
-import com.example.elementalmagic.magic.Spell;
-import com.example.elementalmagic.magic.Spells;
-import com.mojang.logging.LogUtils;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
@@ -23,26 +20,20 @@ import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Рецепты мода в коде, без JSON-файлов.
- * Добавляются при входе в мир и после /reload, до того как рецепты отправляются игроку (и JEI).
- */
 @EventBusSubscriber(modid = MagicMod.MODID)
 public final class ModRecipes {
-    private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation MARKER = id("magic_table");
 
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         RecipeManager manager = event.getPlayerList().getServer().getRecipeManager();
-        if (manager.byKey(MARKER).isPresent()) return; // уже добавлены
+        if (manager.byKey(MARKER).isPresent()) return;
 
         List<RecipeHolder<?>> all = new ArrayList<>(manager.getRecipes());
         all.addAll(build());
@@ -54,25 +45,10 @@ public final class ModRecipes {
         Item mana = ModRegistry.MANA_ITEM.get();
         CraftingBookCategory equip = CraftingBookCategory.EQUIPMENT;
 
-        // Огненная эссенция: 9 кусочков огненной маны (3x3)
-        out.add(shaped("fire_essence", CraftingBookCategory.MISC, ModRegistry.FIRE_ESSENCE.get(),
-                Map.of('P', ModRegistry.FIRE_MANA_PIECE.get()), "PPP", "PPP", "PPP"));
-
-        // Свиток метеоритного дождя: 7 огненных эссенций, бумага, огненный заряд (влезает в 3x3)
-        Item meteorScroll = findMeteorScroll();
-        if (meteorScroll != null) {
-            out.add(shaped("meteor_shower_scroll", CraftingBookCategory.MISC, meteorScroll,
-                    Map.of('E', ModRegistry.FIRE_ESSENCE.get(), 'P', Items.PAPER, 'F', Items.FIRE_CHARGE),
-                    "EEE", "EPE", "EFE"));
-        } else {
-            LOGGER.warn("[ElementalMagic] Свиток метеоритного дождя не найден. "
-                    + "Свитки огня: {}", fireScrollIds());
-        }
-
         for (Element e : Element.values()) {
-            Item s = ModEntities.material(e, ElementalMob.Kind.GOLEM); // осколок
-            Item c = ModEntities.material(e, ElementalMob.Kind.MAGE);  // кристалл
-            Item k = ModEntities.material(e, ElementalMob.Kind.WISP);  // сгусток
+            Item s = ModEntities.material(e, ElementalMob.Kind.GOLEM);
+            Item c = ModEntities.material(e, ElementalMob.Kind.MAGE);
+            Item k = ModEntities.material(e, ElementalMob.Kind.WISP);
             var armor = ModRegistry.ARMOR.get(e);
 
             out.add(shaped(e.id + "_helmet", equip, armor.get(ArmorItem.Type.HELMET).get(),
@@ -91,13 +67,42 @@ public final class ModRecipes {
             out.add(shaped(e.id + "_amulet", equip, ModRegistry.AMULETS.get(e).get(),
                     Map.of('T', Items.STRING, 'G', Items.GOLD_INGOT, 'C', c, 'K', k), "T T", " G ", "CKC"));
 
-            // Гримуары школ с боссов падают только с боссов
             if (!e.bossOnly) {
                 out.add(shaped(e.id + "_spellbook", CraftingBookCategory.MISC, ModRegistry.BOOKS.get(e).get(),
                         Map.of('M', mana, 'C', c, 'B', Items.BOOK), "MCM", "CBC", "MCM"));
             }
         }
 
+        // ===== НОВЫЙ РЕЦЕПТ ДЛЯ КОНЦЕНТРАТОРА =====
+        // Собираем все предметы стихий (осколки, кристаллы, сгустки) в один список
+        List<Item> elementItems = new ArrayList<>();
+        for (Element e : Element.values()) {
+            elementItems.add(ModEntities.material(e, ElementalMob.Kind.GOLEM));
+            elementItems.add(ModEntities.material(e, ElementalMob.Kind.MAGE));
+            elementItems.add(ModEntities.material(e, ElementalMob.Kind.WISP));
+        }
+        Ingredient anyElementItem = Ingredient.of(elementItems.toArray(new Item[0]));
+
+        // Рецепт: 8 алмазов по кругу, в центре — мана, по бокам — любой предмет стихии
+        // Пример: 
+        // D D D
+        // D M D
+        // E E E  (где E - любой предмет стихии)
+        // Но так как у нас 3x3, сделаем так:
+        // D E D
+        // E M E
+        // D E D
+        Map<Character, Ingredient> ingredients = new HashMap<>();
+        ingredients.put('D', Ingredient.of(Items.DIAMOND));
+        ingredients.put('M', Ingredient.of(mana));
+        ingredients.put('E', anyElementItem);
+
+        ShapedRecipe recipe = new ShapedRecipe("", CraftingBookCategory.MISC,
+                ShapedRecipePattern.of(ingredients, "DED", "EME", "DED"),
+                new ItemStack(ModRegistry.MANA_CONCENTRATOR_ITEM.get()));
+        out.add(new RecipeHolder<>(id("mana_concentrator"), recipe));
+
+        // ===== ОСТАЛЬНЫЕ РЕЦЕПТЫ =====
         out.add(shaped("magic_table", CraftingBookCategory.MISC, ModRegistry.MAGIC_TABLE_ITEM.get(),
                 Map.of('M', mana, 'B', Items.BOOK, 'D', Items.DIAMOND, 'O', Items.OBSIDIAN),
                 "MBM", "ODO", "OOO"));
@@ -107,46 +112,6 @@ public final class ModRecipes {
                 CraftingBookCategory.MISC, new ItemStack(Items.EXPERIENCE_BOTTLE),
                 NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.GLASS_BOTTLE), m, m, m))));
         return out;
-    }
-
-    /**
-     * Ищет свиток метеоритного дождя.
-     * Заклинание регистрируется как "meteor_shower" (FireExtraSpells), свиток — как id заклинания + "_scroll".
-     * 1) Точное совпадение "meteor_shower_scroll" среди свитков огня.
-     * 2) Свиток заклинания по Spells.byId("meteor_shower") — на случай переименования id.
-     * 3) Фолбэк: любой свиток огня со словом "meteor".
-     */
-    private static Item findMeteorScroll() {
-        // 1. Точное имя свитка
-        for (var s : ModRegistry.SCROLLS.get(Element.FIRE)) {
-            if (s.getId().getPath().equals("meteor_shower_scroll")) return s.get();
-        }
-
-        // 2. Через заклинание: id свитка = id заклинания + "_scroll"
-        Spell spell = Spells.byId("meteor_shower");
-        if (spell != null) {
-            String expected = spell.id() + "_scroll";
-            for (var s : ModRegistry.SCROLLS.get(spell.school().element)) {
-                if (s.getId().getPath().equals(expected)) return s.get();
-            }
-            for (var s : ModRegistry.SCROLLS.get(spell.school().element)) {
-                if (s.getId().getPath().contains("meteor")) return s.get();
-            }
-        }
-
-        // 3. Фолбэк по всем свиткам огня
-        for (var s : ModRegistry.SCROLLS.get(Element.FIRE)) {
-            if (s.getId().getPath().contains("meteor")) return s.get();
-        }
-        return null;
-    }
-
-    private static List<String> fireScrollIds() {
-        List<String> ids = new ArrayList<>();
-        for (var s : ModRegistry.SCROLLS.get(Element.FIRE)) {
-            ids.add(s.getId().getPath());
-        }
-        return ids;
     }
 
     private static RecipeHolder<?> shaped(String name, CraftingBookCategory category, ItemLike result,
