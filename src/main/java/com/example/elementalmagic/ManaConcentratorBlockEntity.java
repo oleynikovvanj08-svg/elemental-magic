@@ -16,12 +16,17 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
     private final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot == 0) return true;
-            return false;
+            if (slot == 0) return true; // Входной слот
+            return false; // Выходной слот
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
         }
     };
     private int progress = 0;
-    private static final int MAX_PROGRESS = 200;
+    private static final int MAX_PROGRESS = 200; // 10 секунд
 
     public ManaConcentratorBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.MANA_CONCENTRATOR_BE.get(), pos, state);
