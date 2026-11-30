@@ -42,21 +42,19 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         ItemStack output = be.inventory.getStackInSlot(1);
 
         if (!input.isEmpty() && output.isEmpty()) {
-            Element element = getElementFromItem(input);
-            if (element == null) {
+            if (!isValidInput(input)) {
                 be.progress = 0;
                 return;
             }
 
             be.progress++;
-            // Отправляем обновление клиенту раз в секунду (20 тиков)
             if (be.progress % 20 == 0) {
                 level.sendBlockUpdated(pos, state, state, 3);
             }
 
             if (be.progress >= MAX_PROGRESS) {
                 be.inventory.extractItem(0, 1, false);
-                ItemStack result = new ItemStack(ModRegistry.CONCENTRATED_MANAS.get(element).get());
+                ItemStack result = new ItemStack(ModRegistry.CONCENTRATED_MANA.get());
                 be.inventory.setStackInSlot(1, result);
                 be.progress = 0;
                 be.setChanged();
@@ -71,8 +69,19 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         }
     }
 
+    private static boolean isValidInput(ItemStack stack) {
+        if (stack.is(ModRegistry.MANA_ITEM.get())) return true;
+        for (Element e : Element.values()) {
+            for (ElementalMob.Kind k : ElementalMob.Kind.values()) {
+                var material = ModEntities.material(e, k);
+                if (material != null && stack.is(material)) return true;
+            }
+        }
+        return false;
+    }
+
     public boolean tryInsert(ItemStack stack) {
-        if (inventory.getStackInSlot(0).isEmpty()) {
+        if (inventory.getStackInSlot(0).isEmpty() && isValidInput(stack)) {
             inventory.setStackInSlot(0, stack.copyWithCount(1));
             return true;
         }
@@ -90,21 +99,6 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
 
     public boolean hasResult() {
         return !inventory.getStackInSlot(1).isEmpty();
-    }
-
-    private static Element getElementFromItem(ItemStack stack) {
-        if (stack.is(ModRegistry.MANA_ITEM.get())) {
-            return Element.LIGHT;
-        }
-        for (Element e : Element.values()) {
-            for (ElementalMob.Kind k : ElementalMob.Kind.values()) {
-                var material = ModEntities.material(e, k);
-                if (material != null && stack.is(material)) {
-                    return e;
-                }
-            }
-        }
-        return null;
     }
 
     public ItemStackHandler getInventory() {
