@@ -103,6 +103,10 @@ public final class ModRegistry {
     public static final DeferredItem<Item> FIRE_ESSENCE = ITEMS.registerSimpleItem("fire_essence",
             new Item.Properties().rarity(Rarity.EPIC));
 
+    // ===== КОНЦЕНТРИРОВАННАЯ МАНА (ОДНА НЕЙТРАЛЬНАЯ) =====
+    public static final DeferredItem<Item> CONCENTRATED_MANA = ITEMS.registerSimpleItem("concentrated_mana",
+            new Item.Properties().rarity(Rarity.EPIC));
+
     public static final DeferredHolder<MobEffect, MobEffect> MANA_RESTORE =
             EFFECTS.register("mana_restore", ManaRestoreEffect::new);
 
@@ -135,8 +139,6 @@ public final class ModRegistry {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ManaConcentratorBlockEntity>> MANA_CONCENTRATOR_BE =
             BLOCK_ENTITIES.register("mana_concentrator_be", () -> BlockEntityType.Builder.of(
                     ManaConcentratorBlockEntity::new, MANA_CONCENTRATOR.get()).build(null));
-
-    public static final Map<Element, DeferredItem<Item>> CONCENTRATED_MANAS = new EnumMap<>(Element.class);
 
     public static final Supplier<LootItemFunctionType<?>> RANDOM_SCROLL =
             LOOT_FUNCTIONS.register("random_scroll",
@@ -199,11 +201,6 @@ public final class ModRegistry {
             }
             SCROLLS.put(e, scrolls);
         }
-
-        for (Element e : Element.values()) {
-            CONCENTRATED_MANAS.put(e, ITEMS.register(e.id + "_concentrated_mana",
-                    () -> new Item(new Item.Properties().rarity(Rarity.EPIC))));
-        }
     }
 
     private static Map<ArmorItem.Type, Integer> defense(Element e) {
@@ -239,9 +236,9 @@ public final class ModRegistry {
                 out.accept(FIRE_MANA_PIECE.get());
                 out.accept(FIRE_ESSENCE.get());
                 out.accept(MANA_CONCENTRATOR_ITEM.get());
+                out.accept(CONCENTRATED_MANA.get()); // ← одна нейтральная мана
                 out.accept(ABSORPTION_SWORD.get());
                 for (Element e : Element.values()) {
-                    out.accept(CONCENTRATED_MANAS.get(e).get());
                     out.accept(fullBook(e));
                     out.accept(STAVES.get(e).get());
                     if (SWORDS.containsKey(e)) out.accept(SWORDS.get(e).get());
