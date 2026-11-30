@@ -65,8 +65,7 @@ public final class ModRecipes {
                     + "Свитки огня: {}", fireScrollIds());
         }
 
-        // ===== НОВЫЙ РЕЦЕПТ ДЛЯ КОНЦЕНТРАТОРА МАНЫ =====
-        // Собираем все предметы стихий (осколки, кристаллы, сгустки) в один список
+        // ===== РЕЦЕПТ ДЛЯ КОНЦЕНТРАТОРА МАНЫ =====
         List<Item> elementItems = new ArrayList<>();
         for (Element e : Element.values()) {
             elementItems.add(ModEntities.material(e, ElementalMob.Kind.GOLEM));
@@ -75,7 +74,6 @@ public final class ModRecipes {
         }
         Ingredient anyElementItem = Ingredient.of(elementItems.toArray(new Item[0]));
 
-        // Рецепт: 4 алмаза по углам, 4 любых предмета стихии по бокам, мана в центре
         Map<Character, Ingredient> concentratorIngredients = new HashMap<>();
         concentratorIngredients.put('D', Ingredient.of(Items.DIAMOND));
         concentratorIngredients.put('M', Ingredient.of(mana));
@@ -85,13 +83,18 @@ public final class ModRecipes {
                 ShapedRecipePattern.of(concentratorIngredients, "DED", "EME", "DED"),
                 new ItemStack(ModRegistry.MANA_CONCENTRATOR_ITEM.get()));
         out.add(new RecipeHolder<>(id("mana_concentrator"), concentratorRecipe));
-        // ===== КОНЕЦ РЕЦЕПТА КОНЦЕНТРАТОРА =====
 
         for (Element e : Element.values()) {
             Item s = ModEntities.material(e, ElementalMob.Kind.GOLEM);
             Item c = ModEntities.material(e, ElementalMob.Kind.MAGE);
             Item k = ModEntities.material(e, ElementalMob.Kind.WISP);
             var armor = ModRegistry.ARMOR.get(e);
+
+            // ===== НОВЫЙ РЕЦЕПТ: стихийная концентрированная мана (1 нейтральная + 8 сгустков) =====
+            out.add(shaped(e.id + "_concentrated_mana", CraftingBookCategory.MISC,
+                    ModRegistry.CONCENTRATED_MANAS.get(e).get(),
+                    Map.of('C', ModRegistry.CONCENTRATED_MANA.get(), 'W', k),
+                    "WWW", "WCW", "WWW"));
 
             out.add(shaped(e.id + "_helmet", equip, armor.get(ArmorItem.Type.HELMET).get(),
                     Map.of('S', s), "SSS", "S S"));
