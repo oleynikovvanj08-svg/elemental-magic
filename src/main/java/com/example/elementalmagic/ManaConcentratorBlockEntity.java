@@ -19,7 +19,7 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
     private final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot == 0) return true;
+            if (slot == 0) return isValidInput(stack);
             return false;
         }
 
@@ -42,7 +42,6 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         ItemStack output = be.inventory.getStackInSlot(1);
 
         if (!input.isEmpty() && output.isEmpty()) {
-            // Проверяем, что предмет вообще можно переработать (мана или материал стихии)
             if (!isValidInput(input)) {
                 be.progress = 0;
                 return;
@@ -55,7 +54,6 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
 
             if (be.progress >= MAX_PROGRESS) {
                 be.inventory.extractItem(0, 1, false);
-                // ВСЕГДА выдаём нейтральную концентрированную ману
                 ItemStack result = new ItemStack(ModRegistry.CONCENTRATED_MANA.get());
                 be.inventory.setStackInSlot(1, result);
                 be.progress = 0;
@@ -71,8 +69,9 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         }
     }
 
-    /** Проверяет, является ли предмет допустимым для переработки (мана или любой материал стихии). */
-    private static boolean isValidInput(ItemStack stack) {
+    /** Проверяет, является ли предмет допустимым для переработки (мана или материал стихии). */
+    public static boolean isValidInput(ItemStack stack) {
+        if (stack.isEmpty()) return false;
         if (stack.is(ModRegistry.MANA_ITEM.get())) return true;
         for (Element e : Element.values()) {
             for (ElementalMob.Kind k : ElementalMob.Kind.values()) {
@@ -84,11 +83,10 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
     }
 
     public boolean tryInsert(ItemStack stack) {
-        if (inventory.getStackInSlot(0).isEmpty() && isValidInput(stack)) {
-            inventory.setStackInSlot(0, stack.copyWithCount(1));
-            return true;
-        }
-        return false;
+        if (!isValidInput(stack)) return false;
+        if (!inventory.getStackInSlot(0).isEmpty()) return false;
+        inventory.setStackInSlot(0, stack.copyWithCount(1));
+        return true;
     }
 
     public ItemStack extractResult() {
