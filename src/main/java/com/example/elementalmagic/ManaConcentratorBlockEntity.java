@@ -42,6 +42,7 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         ItemStack output = be.inventory.getStackInSlot(1);
 
         if (!input.isEmpty() && output.isEmpty()) {
+            // Проверяем, что предмет вообще можно переработать (мана или материал стихии)
             if (!isValidInput(input)) {
                 be.progress = 0;
                 return;
@@ -54,6 +55,7 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
 
             if (be.progress >= MAX_PROGRESS) {
                 be.inventory.extractItem(0, 1, false);
+                // ВСЕГДА выдаём нейтральную концентрированную ману
                 ItemStack result = new ItemStack(ModRegistry.CONCENTRATED_MANA.get());
                 be.inventory.setStackInSlot(1, result);
                 be.progress = 0;
@@ -69,6 +71,7 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         }
     }
 
+    /** Проверяет, является ли предмет допустимым для переработки (мана или любой материал стихии). */
     private static boolean isValidInput(ItemStack stack) {
         if (stack.is(ModRegistry.MANA_ITEM.get())) return true;
         for (Element e : Element.values()) {
