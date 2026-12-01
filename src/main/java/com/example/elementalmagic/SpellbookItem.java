@@ -25,12 +25,20 @@ import java.util.Map;
 
 public class SpellbookItem extends Item {
     public final Element element;
-    public final int maxSpells; // ← НОВОЕ ПОЛЕ
+    public final int maxSpells;
 
     public SpellbookItem(Element element, int maxSpells, Properties props) {
         super(props);
         this.element = element;
         this.maxSpells = maxSpells;
+    }
+
+    public float getDamageMultiplier(Element spellElement) {
+        return element.bookMultiplier(spellElement);
+    }
+
+    public boolean canLearnMore(ItemStack stack) {
+        return learnedIds(stack, element).size() < maxSpells;
     }
 
     public static List<Spell> allSpells(Element element) {
@@ -90,7 +98,7 @@ public class SpellbookItem extends Item {
     }
 
     public static float carrierMultiplier(ItemStack stack, Element spellElement) {
-        if (stack.getItem() instanceof SpellbookItem book) return book.element.bookMultiplier(spellElement);
+        if (stack.getItem() instanceof SpellbookItem book) return book.getDamageMultiplier(spellElement);
         if (stack.getItem() instanceof StaffItem staff) return staff.multiplier(spellElement);
         if (stack.getItem() instanceof ElementalSwordItem sword) return sword.multiplier(spellElement);
         return 1f;
@@ -98,11 +106,6 @@ public class SpellbookItem extends Item {
 
     public void cycle(Player player, ItemStack stack, int dir) {
         cycleItem(player, stack, element, dir);
-    }
-
-    // ===== НОВЫЙ МЕТОД: проверка, можно ли записать ещё =====
-    public boolean canLearnMore(ItemStack stack) {
-        return learnedIds(stack, element).size() < maxSpells;
     }
 
     @Override
@@ -146,7 +149,7 @@ public class SpellbookItem extends Item {
                 return InteractionResultHolder.fail(stack);
             }
 
-            float mult = element.bookMultiplier(spell.element()) * Mana.damageMultiplier(player, spell.element());
+            float mult = getDamageMultiplier(spell.element()) * Mana.damageMultiplier(player, spell.element());
             if (spell.castWith(serverLevel, player, mult)) {
                 if (!free) Mana.set(player, mana - cost);
                 setCooldownOf(stack, spell, tick);
@@ -174,7 +177,7 @@ public class SpellbookItem extends Item {
                 .append(Component.literal(" • " + s.manaCost() + " маны • "
                         + s.cooldownSeconds() + " с").withStyle(ChatFormatting.DARK_GRAY)));
         if (s.baseDamage() > 0) {
-            float mult = element.bookMultiplier(s.element());
+            float mult = getDamageMultiplier(s.element());
             tooltip.add(Component.literal("  Урон: " + String.format("%.1f", s.damageIn(element))
                     + " (" + percent(mult) + ", без снаряжения)").withStyle(ChatFormatting.DARK_GRAY));
         }
