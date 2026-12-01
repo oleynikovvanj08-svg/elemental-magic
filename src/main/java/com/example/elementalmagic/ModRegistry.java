@@ -154,9 +154,14 @@ public final class ModRegistry {
     public static final Map<Element, DeferredItem<AccessoryItem>> RINGS = new EnumMap<>(Element.class);
     public static final Map<Element, List<DeferredItem<ScrollItem>>> SCROLLS = new EnumMap<>(Element.class);
 
-    // ===== НОВЫЕ КНИГИ И ПОСОХИ (ПРОГРЕССИЯ) =====
-    public static final Map<Element, List<DeferredItem<SpellbookItem>>> TIERED_BOOKS = new EnumMap<>(Element.class);
-    public static final Map<Element, List<DeferredItem<StaffItem>>> TIERED_STAVES = new EnumMap<>(Element.class);
+    // ===== УНИВЕРСАЛЬНЫЕ ПРЕДМЕТЫ =====
+    public static final DeferredItem<UniversalSpellbookItem> UNIVERSAL_BOOK =
+            ITEMS.register("universal_spellbook",
+                    () -> new UniversalSpellbookItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final DeferredItem<UniversalStaffItem> UNIVERSAL_STAFF =
+            ITEMS.register("universal_staff",
+                    () -> new UniversalStaffItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
     public static final DeferredItem<AbsorptionSwordItem> ABSORPTION_SWORD =
             ITEMS.register("absorption_sword",
@@ -164,7 +169,6 @@ public final class ModRegistry {
 
     static {
         for (Element e : Element.values()) {
-            // ===== СТАРЫЕ КНИГИ И ПОСОХИ (без изменений) =====
             BOOKS.put(e, ITEMS.register(e.id + "_spellbook",
                     () -> new SpellbookItem(e, 99, new Item.Properties().stacksTo(1)
                             .rarity(e.bossOnly ? Rarity.EPIC : Rarity.RARE))));
@@ -172,29 +176,6 @@ public final class ModRegistry {
                     () -> new StaffItem(e, 99, new Item.Properties().stacksTo(1)
                             .rarity(e.bossOnly ? Rarity.EPIC : Rarity.RARE))));
 
-            // ===== НОВЫЕ КНИГИ (ПРОГРЕССИЯ 6/8/10/12/15) =====
-            List<DeferredItem<SpellbookItem>> tieredBooks = new ArrayList<>();
-            int[] bookSlots = {6, 8, 10, 12, 15};
-            for (int i = 0; i < 5; i++) {
-                final int level = i + 1;
-                final int slots = bookSlots[i];
-                tieredBooks.add(ITEMS.register(e.id + "_spellbook_t" + level,
-                        () -> new SpellbookItem(e, slots, new Item.Properties().stacksTo(1).rarity(Rarity.RARE))));
-            }
-            TIERED_BOOKS.put(e, tieredBooks);
-
-            // ===== НОВЫЕ ПОСОХИ (ПРОГРЕССИЯ 6/8/10/12/18) =====
-            List<DeferredItem<StaffItem>> tieredStaves = new ArrayList<>();
-            int[] staffSlots = {6, 8, 10, 12, 18};
-            for (int i = 0; i < 5; i++) {
-                final int level = i + 1;
-                final int slots = staffSlots[i];
-                tieredStaves.add(ITEMS.register(e.id + "_staff_t" + level,
-                        () -> new StaffItem(e, slots, new Item.Properties().stacksTo(1).rarity(Rarity.RARE))));
-            }
-            TIERED_STAVES.put(e, tieredStaves);
-
-            // ===== ОСТАЛЬНОЕ (БРОНЯ, МЕЧИ, АКСЕССУАРЫ, СВИТКИ) =====
             ARMOR_MATS.put(e, ARMOR_MATERIALS.register(e.id, () -> new ArmorMaterial(
                     defense(e), 20, SoundEvents.ARMOR_EQUIP_DIAMOND, () -> Ingredient.EMPTY,
                     List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(MagicMod.MODID, e.id))),
@@ -270,16 +251,13 @@ public final class ModRegistry {
                 out.accept(FIRE_ESSENCE.get());
                 out.accept(MANA_CONCENTRATOR_ITEM.get());
                 out.accept(CONCENTRATED_MANA.get());
+                out.accept(UNIVERSAL_BOOK.get());
+                out.accept(UNIVERSAL_STAFF.get());
                 out.accept(ABSORPTION_SWORD.get());
                 for (Element e : Element.values()) {
-                    // Старые книги/посохи
-                    out.accept(BOOKS.get(e).get());
-                    out.accept(STAVES.get(e).get());
-                    // Новые книги/посохи
-                    for (var book : TIERED_BOOKS.get(e)) out.accept(book.get());
-                    for (var staff : TIERED_STAVES.get(e)) out.accept(staff.get());
-
                     out.accept(CONCENTRATED_MANAS.get(e).get());
+                    out.accept(fullBook(e));
+                    out.accept(STAVES.get(e).get());
                     if (SWORDS.containsKey(e)) out.accept(SWORDS.get(e).get());
                     for (ArmorItem.Type type : ARMOR_TYPES) out.accept(ARMOR.get(e).get(type).get());
                     out.accept(AMULETS.get(e).get());
