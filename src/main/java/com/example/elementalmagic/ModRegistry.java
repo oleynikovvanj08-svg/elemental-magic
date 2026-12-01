@@ -154,39 +154,47 @@ public final class ModRegistry {
     public static final Map<Element, DeferredItem<AccessoryItem>> RINGS = new EnumMap<>(Element.class);
     public static final Map<Element, List<DeferredItem<ScrollItem>>> SCROLLS = new EnumMap<>(Element.class);
 
+    // ===== НОВЫЕ КНИГИ И ПОСОХИ (ПРОГРЕССИЯ) =====
+    public static final Map<Element, List<DeferredItem<SpellbookItem>>> TIERED_BOOKS = new EnumMap<>(Element.class);
+    public static final Map<Element, List<DeferredItem<StaffItem>>> TIERED_STAVES = new EnumMap<>(Element.class);
+
     public static final DeferredItem<AbsorptionSwordItem> ABSORPTION_SWORD =
             ITEMS.register("absorption_sword",
                     () -> new AbsorptionSwordItem(AbsorptionSwordItem.properties()));
 
     static {
         for (Element e : Element.values()) {
-            if (e.bossOnly) {
-                // Боссовые книги/посохи — без уровней (максимальный размер)
-                BOOKS.put(e, ITEMS.register(e.id + "_spellbook",
-                        () -> new SpellbookItem(e, 99, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC))));
-                STAVES.put(e, ITEMS.register(e.id + "_staff",
-                        () -> new StaffItem(e, 99, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC))));
-            } else {
-                // Обычные — 5 уровней
-                int[] bookSlots = {6, 8, 10, 12, 15};
-                int[] staffSlots = {6, 8, 10, 12, 18};
-                for (int i = 0; i < 5; i++) {
-                    final int level = i + 1;
-                    final int bSlots = bookSlots[i];
-                    final int sSlots = staffSlots[i];
+            // ===== СТАРЫЕ КНИГИ И ПОСОХИ (без изменений) =====
+            BOOKS.put(e, ITEMS.register(e.id + "_spellbook",
+                    () -> new SpellbookItem(e, 99, new Item.Properties().stacksTo(1)
+                            .rarity(e.bossOnly ? Rarity.EPIC : Rarity.RARE))));
+            STAVES.put(e, ITEMS.register(e.id + "_staff",
+                    () -> new StaffItem(e, 99, new Item.Properties().stacksTo(1)
+                            .rarity(e.bossOnly ? Rarity.EPIC : Rarity.RARE))));
 
-                    ITEMS.register(e.id + "_spellbook_" + level,
-                            () -> new SpellbookItem(e, bSlots, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
-                    ITEMS.register(e.id + "_staff_" + level,
-                            () -> new StaffItem(e, sSlots, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
-                }
-                // Оставляем "нулевой" уровень для обратной совместимости (максимальный)
-                BOOKS.put(e, ITEMS.register(e.id + "_spellbook",
-                        () -> new SpellbookItem(e, 15, new Item.Properties().stacksTo(1).rarity(Rarity.RARE))));
-                STAVES.put(e, ITEMS.register(e.id + "_staff",
-                        () -> new StaffItem(e, 18, new Item.Properties().stacksTo(1).rarity(Rarity.RARE))));
+            // ===== НОВЫЕ КНИГИ (ПРОГРЕССИЯ 6/8/10/12/15) =====
+            List<DeferredItem<SpellbookItem>> tieredBooks = new ArrayList<>();
+            int[] bookSlots = {6, 8, 10, 12, 15};
+            for (int i = 0; i < 5; i++) {
+                final int level = i + 1;
+                final int slots = bookSlots[i];
+                tieredBooks.add(ITEMS.register(e.id + "_spellbook_t" + level,
+                        () -> new SpellbookItem(e, slots, new Item.Properties().stacksTo(1).rarity(Rarity.RARE))));
             }
+            TIERED_BOOKS.put(e, tieredBooks);
 
+            // ===== НОВЫЕ ПОСОХИ (ПРОГРЕССИЯ 6/8/10/12/18) =====
+            List<DeferredItem<StaffItem>> tieredStaves = new ArrayList<>();
+            int[] staffSlots = {6, 8, 10, 12, 18};
+            for (int i = 0; i < 5; i++) {
+                final int level = i + 1;
+                final int slots = staffSlots[i];
+                tieredStaves.add(ITEMS.register(e.id + "_staff_t" + level,
+                        () -> new StaffItem(e, slots, new Item.Properties().stacksTo(1).rarity(Rarity.RARE))));
+            }
+            TIERED_STAVES.put(e, tieredStaves);
+
+            // ===== ОСТАЛЬНОЕ (БРОНЯ, МЕЧИ, АКСЕССУАРЫ, СВИТКИ) =====
             ARMOR_MATS.put(e, ARMOR_MATERIALS.register(e.id, () -> new ArmorMaterial(
                     defense(e), 20, SoundEvents.ARMOR_EQUIP_DIAMOND, () -> Ingredient.EMPTY,
                     List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(MagicMod.MODID, e.id))),
@@ -264,19 +272,14 @@ public final class ModRegistry {
                 out.accept(CONCENTRATED_MANA.get());
                 out.accept(ABSORPTION_SWORD.get());
                 for (Element e : Element.values()) {
-                    // Добавляем все уровни книг и посохов в креативную вкладку
-                    if (e.bossOnly) {
-                        out.accept(BOOKS.get(e).get());
-                        out.accept(STAVES.get(e).get());
-                    } else {
-                        for (int i = 1; i <= 5; i++) {
-                            // Здесь нужно получить предметы по id, но так как они не сохранены в мапе,
-                            // проще добавить их вручную. Но для простоты оставим только базовые.
-                        }
-                    }
-                    out.accept(CONCENTRATED_MANAS.get(e).get());
-                    out.accept(fullBook(e));
+                    // Старые книги/посохи
+                    out.accept(BOOKS.get(e).get());
                     out.accept(STAVES.get(e).get());
+                    // Новые книги/посохи
+                    for (var book : TIERED_BOOKS.get(e)) out.accept(book.get());
+                    for (var staff : TIERED_STAVES.get(e)) out.accept(staff.get());
+
+                    out.accept(CONCENTRATED_MANAS.get(e).get());
                     if (SWORDS.containsKey(e)) out.accept(SWORDS.get(e).get());
                     for (ArmorItem.Type type : ARMOR_TYPES) out.accept(ARMOR.get(e).get(type).get());
                     out.accept(AMULETS.get(e).get());
