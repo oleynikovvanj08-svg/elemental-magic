@@ -25,24 +25,23 @@ import java.util.Map;
 
 public class SpellbookItem extends Item {
     public final Element element;
+    public final int maxSpells; // ← НОВОЕ ПОЛЕ
 
-    public SpellbookItem(Element element, Properties props) {
+    public SpellbookItem(Element element, int maxSpells, Properties props) {
         super(props);
         this.element = element;
+        this.maxSpells = maxSpells;
     }
 
-    /** Все заклинания школы. Если их ещё нет, пустой список. */
     public static List<Spell> allSpells(Element element) {
         List<Spell> list = Spells.byElement(element);
         return list == null ? List.of() : list;
     }
 
-    /** Старый формат: номера заклинаний своей школы. Новая книга знает только первое. */
     public static List<Integer> learned(ItemStack stack) {
         return stack.getOrDefault(ModRegistry.LEARNED_SPELLS.get(), List.of(0));
     }
 
-    /** id записанных заклинаний. Старые книги переводятся из номеров автоматически. */
     public static List<String> learnedIds(ItemStack stack, Element bookElement) {
         List<String> ids = stack.get(ModRegistry.LEARNED_IDS.get());
         if (ids != null) return ids;
@@ -58,7 +57,6 @@ public class SpellbookItem extends Item {
         stack.set(ModRegistry.LEARNED_IDS.get(), List.copyOf(ids));
     }
 
-    /** Записанные заклинания в порядке, в котором они лежат в книге. */
     public List<Spell> spells(ItemStack stack) {
         List<Spell> out = new ArrayList<>();
         for (String id : learnedIds(stack, element)) {
@@ -72,19 +70,16 @@ public class SpellbookItem extends Item {
         return selectedIndexOf(stack, size);
     }
 
-    /** Оставшийся кулдаун заклинания в тиках (0, если готово). */
     public static int cooldownLeft(ItemStack stack, Spell spell, long currentTick) {
         Map<String, Long> cds = stack.getOrDefault(ModRegistry.SPELL_COOLDOWNS.get(), Map.of());
         long ready = cds.getOrDefault(spell.id(), 0L);
         return (int) Math.max(0, ready - currentTick);
     }
 
-    /** Стоимость маны с учётом бонусов игрока. */
     public static int manaCost(Player player, Spell spell) {
         return Mana.costFor(player, spell);
     }
 
-    /** Множитель в виде текста: 1.10 → "+10%", 0.95 → "-5%". */
     public static String percent(float multiplier) {
         int pct = Math.round((multiplier - 1f) * 100);
         return (pct >= 0 ? "+" : "") + pct + "%";
@@ -94,7 +89,6 @@ public class SpellbookItem extends Item {
         return String.format("%.1f", ticks / 20.0);
     }
 
-    /** Множитель урона от носителя: книги, посоха или меча. Без снаряжения и уровня. */
     public static float carrierMultiplier(ItemStack stack, Element spellElement) {
         if (stack.getItem() instanceof SpellbookItem book) return book.element.bookMultiplier(spellElement);
         if (stack.getItem() instanceof StaffItem staff) return staff.multiplier(spellElement);
@@ -102,9 +96,13 @@ public class SpellbookItem extends Item {
         return 1f;
     }
 
-    /** Переключает заклинание: dir = 1 следующее, dir = -1 предыдущее. Вызывать только на сервере. */
     public void cycle(Player player, ItemStack stack, int dir) {
         cycleItem(player, stack, element, dir);
+    }
+
+    // ===== НОВЫЙ МЕТОД: проверка, можно ли записать ещё =====
+    public boolean canLearnMore(ItemStack stack) {
+        return learnedIds(stack, element).size() < maxSpells;
     }
 
     @Override
@@ -148,7 +146,6 @@ public class SpellbookItem extends Item {
                 return InteractionResultHolder.fail(stack);
             }
 
-            // Бонус книги × бонус снаряжения. Бонус уровня castWith добавляет сам
             float mult = element.bookMultiplier(spell.element()) * Mana.damageMultiplier(player, spell.element());
             if (spell.castWith(serverLevel, player, mult)) {
                 if (!free) Mana.set(player, mana - cost);
@@ -168,7 +165,7 @@ public class SpellbookItem extends Item {
         tooltip.add(Component.translatable("tooltip.elementalmagic.element", element.displayName()));
         List<Spell> list = spells(stack);
         tooltip.add(Component.translatableWithFallback("tooltip.elementalmagic.learned_count",
-                "Записано заклинаний: %s", list.size()).withStyle(ChatFormatting.GRAY));
+                "Записано заклинаний: %s / %s", list.size(), maxSpells).withStyle(ChatFormatting.GRAY));
         if (list.isEmpty()) return;
 
         Spell s = list.get(selectedIndex(stack, list.size()));
@@ -200,9 +197,6 @@ public class SpellbookItem extends Item {
         return true;
     }
 
-    // ===== Статические методы для книг, посохов и мечей =====
-
-    /** Заклинания из любого носителя (книга, посох или магический меч). */
     public static List<Spell> spellsOf(ItemStack stack, Element element) {
         if (stack.getItem() instanceof SpellbookItem book) return book.spells(stack);
         if (stack.getItem() instanceof StaffItem) {
@@ -213,7 +207,6 @@ public class SpellbookItem extends Item {
             }
             return out;
         }
-        // У меча три собственных заклинания, они не записываются со свитков
         if (stack.getItem() instanceof ElementalSwordItem sword) return sword.spells();
         return List.of();
     }
