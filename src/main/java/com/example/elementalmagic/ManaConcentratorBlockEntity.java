@@ -29,7 +29,7 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         }
     };
     private int progress = 0;
-    private static final int MAX_PROGRESS = 2400; // 2 минуты
+    private static final int MAX_PROGRESS = 2400;
 
     public ManaConcentratorBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.MANA_CONCENTRATOR_BE.get(), pos, state);
@@ -69,7 +69,6 @@ public class ManaConcentratorBlockEntity extends BlockEntity {
         }
     }
 
-    /** Проверяет, является ли предмет допустимым для переработки (мана или материал стихии). */
     public static boolean isValidInput(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (stack.is(ModRegistry.MANA_ITEM.get())) return true;
