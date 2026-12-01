@@ -158,14 +158,9 @@ public final class ModRegistry {
     public static final Map<Element, List<DeferredItem<SpellbookItem>>> TIERED_BOOKS = new EnumMap<>(Element.class);
     public static final Map<Element, List<DeferredItem<StaffItem>>> TIERED_STAVES = new EnumMap<>(Element.class);
 
-    // ===== УНИВЕРСАЛЬНЫЕ ПРЕДМЕТЫ =====
-    public static final DeferredItem<UniversalSpellbookItem> UNIVERSAL_BOOK =
-            ITEMS.register("universal_spellbook",
-                    () -> new UniversalSpellbookItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
-
-    public static final DeferredItem<UniversalStaffItem> UNIVERSAL_STAFF =
-            ITEMS.register("universal_staff",
-                    () -> new UniversalStaffItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    // ===== УНИВЕРСАЛЬНЫЕ КНИГИ И ПОСОХИ (ПРОГРЕССИЯ) =====
+    public static final List<DeferredItem<UniversalSpellbookItem>> UNIVERSAL_BOOKS = new ArrayList<>();
+    public static final List<DeferredItem<UniversalStaffItem>> UNIVERSAL_STAVES = new ArrayList<>();
 
     public static final DeferredItem<AbsorptionSwordItem> ABSORPTION_SWORD =
             ITEMS.register("absorption_sword",
@@ -243,6 +238,24 @@ public final class ModRegistry {
             CONCENTRATED_MANAS.put(e, ITEMS.register(e.id + "_concentrated_mana",
                     () -> new Item(new Item.Properties().rarity(Rarity.EPIC))));
         }
+
+        // ===== УНИВЕРСАЛЬНЫЕ КНИГИ (6/8/10/12/15) =====
+        int[] uBookSlots = {6, 8, 10, 12, 15};
+        for (int i = 0; i < 5; i++) {
+            final int level = i + 1;
+            final int slots = uBookSlots[i];
+            UNIVERSAL_BOOKS.add(ITEMS.register("universal_spellbook_t" + level,
+                    () -> new UniversalSpellbookItem(slots, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC))));
+        }
+
+        // ===== УНИВЕРСАЛЬНЫЕ ПОСОХИ (6/8/10/12/18) =====
+        int[] uStaffSlots = {6, 8, 10, 12, 18};
+        for (int i = 0; i < 5; i++) {
+            final int level = i + 1;
+            final int slots = uStaffSlots[i];
+            UNIVERSAL_STAVES.add(ITEMS.register("universal_staff_t" + level,
+                    () -> new UniversalStaffItem(slots, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC))));
+        }
     }
 
     private static Map<ArmorItem.Type, Integer> defense(Element e) {
@@ -279,14 +292,12 @@ public final class ModRegistry {
                 out.accept(FIRE_ESSENCE.get());
                 out.accept(MANA_CONCENTRATOR_ITEM.get());
                 out.accept(CONCENTRATED_MANA.get());
-                out.accept(UNIVERSAL_BOOK.get());
-                out.accept(UNIVERSAL_STAFF.get());
+                for (var book : UNIVERSAL_BOOKS) out.accept(book.get());
+                for (var staff : UNIVERSAL_STAVES) out.accept(staff.get());
                 out.accept(ABSORPTION_SWORD.get());
                 for (Element e : Element.values()) {
-                    // Старые книги/посохи
                     out.accept(BOOKS.get(e).get());
                     out.accept(STAVES.get(e).get());
-                    // Новые книги/посохи
                     for (var book : TIERED_BOOKS.get(e)) out.accept(book.get());
                     for (var staff : TIERED_STAVES.get(e)) out.accept(staff.get());
 
