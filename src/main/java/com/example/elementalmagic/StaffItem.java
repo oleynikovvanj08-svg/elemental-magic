@@ -23,7 +23,7 @@ public class StaffItem extends Item {
     public static final float OPPOSITE_PENALTY = 0.90f;
 
     public final Element element;
-    public final int maxSpells; // ← НОВОЕ ПОЛЕ
+    public final int maxSpells;
 
     public StaffItem(Element element, int maxSpells, Properties props) {
         super(props);
@@ -45,7 +45,6 @@ public class StaffItem extends Item {
         SpellbookItem.cycleItem(player, stack, element, dir);
     }
 
-    // ===== НОВЫЙ МЕТОД: проверка, можно ли записать ещё =====
     public boolean canLearnMore(ItemStack stack) {
         return SpellbookItem.learnedIds(stack, element).size() < maxSpells;
     }
