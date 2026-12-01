@@ -1,12 +1,12 @@
 package com.example.elementalmagic;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -15,12 +15,60 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import org.jetbrains.annotations.Nullable;
 
+@EventBusSubscriber(modid = MagicMod.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class ManaConcentratorBlock extends Block implements EntityBlock {
+    private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 10, 14);
 
     public ManaConcentratorBlock(Properties props) {
         super(props);
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    // ПКМ пустой рукой: выдаём результат, если он есть
+    @Override
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof ManaConcentratorBlockEntity concentrator)) return InteractionResult.PASS;
+
+        if (concentrator.hasResult()) {
+            ItemStack result = concentrator.extractResult();
+            if (!result.isEmpty()) {
+                if (!player.getInventory().add(result)) {
+                    player.drop(result, false);
+                }
+                return InteractionResult.CONSUME;
+            }
+        }
+        return InteractionResult.PASS;
+    }
+
+    // ПКМ с предметом в руке: пытаемся положить предмет внутрь
+    @Override
+    public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
+
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof ManaConcentratorBlockEntity concentrator)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+
+        if (concentrator.tryInsert(stack)) {
+            stack.shrink(1);
+            return ItemInteractionResult.CONSUME;
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Nullable
@@ -29,65 +77,22 @@ public class ManaConcentratorBlock extends Block implements EntityBlock {
         return new ManaConcentratorBlockEntity(pos, state);
     }
 
-    @SuppressWarnings("unchecked")
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        if (type == ModRegistry.MANA_CONCENTRATOR_BE.get()) {
-            return (BlockEntityTicker<T>) (BlockEntityTicker<ManaConcentratorBlockEntity>) ManaConcentratorBlockEntity::tick;
-        }
-        return null;
+        return (lvl, pos, st, be) -> {
+            if (be instanceof ManaConcentratorBlockEntity concentrator) {
+                ManaConcentratorBlockEntity.tick(lvl, pos, st, concentrator);
+            }
+        };
     }
 
-    // ПКМ с пустой рукой — забрать результат
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
-                                               Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof ManaConcentratorBlockEntity be) {
-            if (be.hasResult()) {
-                ItemStack result = be.extractResult();
-                if (!player.getInventory().add(result)) {
-                    player.drop(result, false);
-                }
-                level.sendBlockUpdated(pos, state, state, 3);
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
-        }
-        return InteractionResult.PASS;
-    }
-
-    // ПКМ с предметом — вставить материал
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                              Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide && !stack.isEmpty()
-                && level.getBlockEntity(pos) instanceof ManaConcentratorBlockEntity be) {
-            if (be.tryInsert(stack)) {
-                if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
-                }
-                level.sendBlockUpdated(pos, state, state, 3);
-                return ItemInteractionResult.sidedSuccess(level.isClientSide);
-            }
-        }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    // При сломании блока выпадает содержимое
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos,
-                            BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock())
-                && level.getBlockEntity(pos) instanceof ManaConcentratorBlockEntity be) {
-            var inv = be.getInventory();
-            for (int i = 0; i < inv.getSlots(); i++) {
-                ItemStack stack = inv.getStackInSlot(i);
-                if (!stack.isEmpty()) {
-                    Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-                }
-            }
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+    @SubscribeEvent
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModRegistry.MANA_CONCENTRATOR_BE.get(),
+                (be, side) -> be.getInventory()
+        );
     }
 }
