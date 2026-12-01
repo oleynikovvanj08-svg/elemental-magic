@@ -74,7 +74,6 @@ public final class ModEntities {
         return ADJ.getOrDefault(e.id, e.id) + " " + mat;
     }
 
-    /** Возвращает DeferredHolder типа сущности по элементу и виду (голем/маг/дух). */
     public static DeferredHolder<EntityType<?>, EntityType<ElementalMob>> type(Element e, ElementalMob.Kind k) {
         for (MobEntry m : ALL) {
             if (m.element() == e && m.kind() == k) return m.type();
@@ -82,7 +81,6 @@ public final class ModEntities {
         throw new IllegalStateException("No entity registered for " + e.id + "_" + k.id);
     }
 
-    // ===== РЕГИСТРАЦИЯ ОГНЕННОГО МАГА (FireWizardEntity) =====
     public static final DeferredHolder<EntityType<?>, EntityType<FireWizardEntity>> FIRE_WIZARD =
             ENTITIES.register("fire_wizard", () -> EntityType.Builder.<FireWizardEntity>of(
                     FireWizardEntity::new, MobCategory.MONSTER)
@@ -134,7 +132,6 @@ public final class ModEntities {
         for (MobEntry m : ALL) {
             event.put(m.type().get(), ElementalMob.createAttributes(m.element(), m.kind()).build());
         }
-        // Атрибуты огненного мага
         event.put(FIRE_WIZARD.get(), ElementalMob.createAttributes(Element.FIRE, ElementalMob.Kind.MAGE).build());
     }
 
@@ -154,6 +151,7 @@ public final class ModEntities {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         BIOME_MODIFIERS.register(bus);
+        bus.register(ModEntities.class); // ← РЕГИСТРАЦИЯ СОБЫТИЙ
     }
 
     public static final class MaterialItem extends Item {
