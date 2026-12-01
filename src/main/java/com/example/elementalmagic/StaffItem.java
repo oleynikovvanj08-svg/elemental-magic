@@ -18,21 +18,19 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 public class StaffItem extends Item {
-    /** Бонус посоха к урону заклинаний своей стихии. */
     public static final float OWN_BONUS = 1.20f;
-    /** Бонус посоха к урону заклинаний чужой стихии. */
     public static final float OTHER_BONUS = 1.10f;
-    /** Штраф посоха к урону заклинаний противоположной стихии. */
     public static final float OPPOSITE_PENALTY = 0.90f;
 
     public final Element element;
+    public final int maxSpells; // ← НОВОЕ ПОЛЕ
 
-    public StaffItem(Element element, Properties props) {
+    public StaffItem(Element element, int maxSpells, Properties props) {
         super(props);
         this.element = element;
+        this.maxSpells = maxSpells;
     }
 
-    /** Множитель урона посоха. Он выше, чем у книги. */
     public float multiplier(Element spellElement) {
         if (spellElement == element) return OWN_BONUS;
         if (spellElement == element.opposite()) return OPPOSITE_PENALTY;
@@ -45,6 +43,11 @@ public class StaffItem extends Item {
 
     public void cycle(Player player, ItemStack stack, int dir) {
         SpellbookItem.cycleItem(player, stack, element, dir);
+    }
+
+    // ===== НОВЫЙ МЕТОД: проверка, можно ли записать ещё =====
+    public boolean canLearnMore(ItemStack stack) {
+        return SpellbookItem.learnedIds(stack, element).size() < maxSpells;
     }
 
     @Override
@@ -88,7 +91,6 @@ public class StaffItem extends Item {
                 return InteractionResultHolder.fail(stack);
             }
 
-            // Бонус посоха × бонус снаряжения. Бонус уровня castWith добавляет сам
             float mult = multiplier(spell.element()) * Mana.damageMultiplier(player, spell.element());
             if (spell.castWith(serverLevel, player, mult)) {
                 if (!free) Mana.set(player, mana - cost);
@@ -108,7 +110,7 @@ public class StaffItem extends Item {
         tooltip.add(Component.translatable("tooltip.elementalmagic.element", element.displayName()));
         List<Spell> list = SpellbookItem.spellsOf(stack, element);
         tooltip.add(Component.translatableWithFallback("tooltip.elementalmagic.learned_count",
-                "Записано заклинаний: %s", list.size()).withStyle(ChatFormatting.GRAY));
+                "Записано заклинаний: %s / %s", list.size(), maxSpells).withStyle(ChatFormatting.GRAY));
 
         if (!list.isEmpty()) {
             Spell s = list.get(SpellbookItem.selectedIndexOf(stack, list.size()));
